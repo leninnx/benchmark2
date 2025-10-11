@@ -137,7 +137,7 @@
 </div>
 
 <!-- TARJETA 5: SQL -->
-<div class="col-md-12">
+<div class="col-md-12" id="sqlCard" style="display:none;">
   <div class="card p-3">
     <h5>Consultas SQL</h5>
     <div class="mb-2">
@@ -379,6 +379,9 @@ el('modeStress').addEventListener('click', () => {
 let db = null;
 
 el('btnInitDB').addEventListener('click', async () => {
+  // Mostrar la tarjeta al inicializar la base
+  el('sqlCard').style.display = 'block';
+
   el('dbData').innerHTML = "Creando base de datos...";
   const SQL = await initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
   db = new SQL.Database();

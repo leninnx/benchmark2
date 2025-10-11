@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PokéAPI + Benchmark</title>
+  <title>App Pokémon + Excel + Benchmark</title>
 
   <!-- Bootstrap -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Axios -->
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- XLSX -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
   <style>
     body { background: #f5f7fb; }
@@ -22,36 +24,57 @@
 <body class="p-4">
 
   <div class="container">
-    <h2 class="mb-4 text-center">🔴 PokéAPI + Benchmark</h2>
+    <h2 class="mb-4 text-center">⚡ App Pokémon + Excel + Benchmark</h2>
 
     <div class="row g-4">
-      <!-- API -->
-      <div class="col-md-6">
+      <!-- BUSCAR POKEMON -->
+      <div class="col-md-4">
         <div class="card p-3">
-          <h5>Consultar Pokémon (PokéAPI)</h5>
-          <input id="pokemonInput" class="form-control mb-2" placeholder="Ejemplo: pikachu o id 25" />
-          <button id="btnGetPokemon" class="btn btn-primary w-100">Consultar Pokémon</button>
-          <div id="pokemonResult" class="mt-3"></div>
+          <h5>Buscar Pokémon (PokéAPI)</h5>
+          <input id="pokeCount" class="form-control mb-2" type="number" placeholder="Cantidad (ej: 5)" min="1" max="50" />
+          <button id="btnSearchPoke" class="btn btn-primary w-100">Buscar</button>
+          <div id="pokeResults" class="mt-3"></div>
         </div>
       </div>
 
-      <!-- BENCHMARK CONFIG -->
-      <div class="col-md-6">
+      <!-- CONSULTAR DETALLES -->
+      <div class="col-md-4">
         <div class="card p-3">
-          <h5>⚙️ Configuración de Benchmark</h5>
-          <label class="form-label">Simulaciones simultáneas:</label>
-          <input id="benchSimulations" type="number" class="form-control mb-2" value="5" min="1" max="50">
-          <label class="form-label">Retardo entre llamadas (ms):</label>
-          <input id="benchDelay" type="number" class="form-control mb-2" value="100" min="0" step="50">
-          <button id="btnRunBench" class="btn btn-success w-100 mt-2">Ejecutar Benchmark</button>
+          <h5>Consultar Detalles de un Pokémon</h5>
+          <input id="pokeName" class="form-control mb-2" placeholder="Nombre del Pokémon (ej: pikachu)" />
+          <button id="btnGetDetails" class="btn btn-success w-100">Consultar</button>
+          <div id="pokeDetails" class="mt-3"></div>
         </div>
+      </div>
+
+      <!-- EXCEL -->
+      <div class="col-md-4">
+        <div class="card p-3">
+          <h5>Cargar Archivo Excel</h5>
+          <input type="file" id="fileInput" class="form-control mb-2" accept=".xlsx,.xls" />
+          <button id="btnParse" class="btn btn-warning w-100">Procesar</button>
+          <div class="table-responsive mt-2" style="max-height:200px;overflow:auto;">
+            <table class="table table-sm table-striped" id="dataTable"></table>
+          </div>
+        </div>  
       </div>
     </div>
 
-    <!-- RESULTADOS -->
+    <!-- BENCHMARK -->
     <div class="card mt-5 p-4">
-      <h4>📊 Resultados de Benchmark</h4>
-      <div id="benchOutput" class="mt-3"></div>
+      <h4>⚙️ Benchmark de Rendimiento</h4>
+      <div class="row g-3 align-items-center">
+        <div class="col-sm-4">
+          <label class="form-label">Simulaciones simultáneas:</label>
+          <input id="benchSimulations" type="number" class="form-control" value="5" min="1" max="50">
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label">Retardo entre llamadas (ms):</label>
+          <input id="benchDelay" type="number" class="form-control" value="100" min="0" step="50">
+        </div>
+      </div>
+
+      <div class="mt-3" id="benchOutput"></div>
       <canvas id="benchChart" class="mt-3"></canvas>
     </div>
   </div>
@@ -68,7 +91,7 @@
       return "No soportado";
     };
 
-    // === GRÁFICO ===
+    // === BENCHMARK ===
     const benchChart = new Chart(el('benchChart'), {
       type: 'line',
       data: {
@@ -76,7 +99,7 @@
         datasets: [{
           label: 'Tiempo promedio (ms)',
           data: [],
-          borderColor: 'red',
+          borderColor: 'lime',
           borderWidth: 2,
           fill: false,
           tension: 0.1
@@ -85,38 +108,10 @@
       options: { scales: { y: { beginAtZero: true } } }
     });
 
-    // === FUNCIÓN PRINCIPAL ===
-    async function fetchPokemon(pokemon) {
-      const url = `https://pokeapi.co/api/v2/pokemon/${pokemon}`;
-      const res = await axios.get(url);
-      return res.data;
-    }
-
-    // === BOTÓN PARA CONSULTAR ===
-    el('btnGetPokemon').addEventListener('click', async () => {
-      const pokemon = el('pokemonInput').value.trim().toLowerCase();
-      if (!pokemon) return alert("Ingrese un nombre o ID de Pokémon");
-      el('pokemonResult').innerHTML = "Buscando...";
-
-      try {
-        const data = await fetchPokemon(pokemon);
-        el('pokemonResult').innerHTML = `
-          <div class="text-center">
-            <img src="${data.sprites.front_default}" alt="${data.name}" />
-            <h5 class="mt-2 text-capitalize">${data.name}</h5>
-            <p><b>Altura:</b> ${data.height} | <b>Peso:</b> ${data.weight}</p>
-            <p><b>Tipos:</b> ${data.types.map(t => t.type.name).join(', ')}</p>
-          </div>
-        `;
-      } catch (e) {
-        el('pokemonResult').innerHTML = `<div class="text-danger">Pokémon no encontrado</div>`;
-      }
-    });
-
-    // === FUNCIÓN DE BENCHMARK ===
     async function runBenchmark(tag, fn) {
       const concurrent = parseInt(el('benchSimulations').value);
       const delay = parseInt(el('benchDelay').value);
+
       const results = [];
       const startAll = performance.now();
       const promises = [];
@@ -130,11 +125,12 @@
         })();
 
         promises.push(p);
-        await new Promise(r => setTimeout(r, delay));
+        await new Promise(r => setTimeout(r, delay)); // retardo configurable
       }
 
       await Promise.all(promises);
       const endAll = performance.now();
+
       const avg = results.reduce((a, b) => a + b, 0) / results.length;
       const output = [
         `--- BENCHMARK ${tag} ---`,
@@ -147,17 +143,89 @@
 
       console.log(output);
       el('benchOutput').textContent = output;
+
       benchChart.data.labels.push(tag);
       benchChart.data.datasets[0].data.push(avg.toFixed(2));
       benchChart.update();
     }
 
-    // === BOTÓN BENCHMARK ===
-    el('btnRunBench').addEventListener('click', async () => {
-      const pokemon = el('pokemonInput').value.trim().toLowerCase() || 'pikachu';
-      const fetchFn = async () => await fetchPokemon(pokemon);
-      await runBenchmark("PokéAPI", fetchFn);
+    // === BUSCAR POKEMON ===
+    el('btnSearchPoke').addEventListener('click', async () => {
+      const count = parseInt(el('pokeCount').value);
+      if (!count || count < 1) return alert("Ingrese una cantidad válida");
+
+      el('pokeResults').innerHTML = "Cargando Pokémon...";
+      const fetchFn = async () => {
+        const res = await axios.get(`https://pokeapi.co/api/v2/pokemon?limit=${count}`);
+        return res.data.results;
+      };
+
+      const data = await fetchFn();
+      el('pokeResults').innerHTML = data.map(p => `
+        <div class="border rounded p-2 mb-1">
+          <b>${p.name}</b><br>
+          <button class="btn btn-sm btn-outline-primary mt-1 use-poke" data-name="${p.name}">Ver detalles</button>
+        </div>`).join('');
+
+      document.querySelectorAll('.use-poke').forEach(btn => {
+        btn.onclick = e => {
+          el('pokeName').value = e.target.dataset.name;
+        };
+      });
+
+      await runBenchmark(`Pokémon (${count})`, fetchFn);
     });
+
+    // === DETALLES POKEMON ===
+    el('btnGetDetails').addEventListener('click', async () => {
+      const name = el('pokeName').value.trim().toLowerCase();
+      if (!name) return alert("Ingrese un nombre de Pokémon");
+      el('pokeDetails').innerHTML = "Cargando detalles...";
+
+      const fetchFn = async () => {
+        const res = await axios.get(`https://pokeapi.co/api/v2/pokemon/${name}`);
+        return res.data;
+      };
+
+      try {
+        const data = await fetchFn();
+        el('pokeDetails').innerHTML = `
+          <div class="text-center">
+            <img src="${data.sprites.front_default}" alt="${data.name}" height="100"><br>
+            <b>${data.name.toUpperCase()}</b><br>
+            <span>Altura: ${data.height}</span><br>
+            <span>Peso: ${data.weight}</span><br>
+            <span>Tipos: ${data.types.map(t => t.type.name).join(', ')}</span>
+          </div>`;
+        await runBenchmark(`Detalles ${name}`, fetchFn);
+      } catch (e) {
+        el('pokeDetails').innerHTML = `<div class="text-danger">No se encontró el Pokémon.</div>`;
+      }
+    });
+
+    // === EXCEL ===
+    el('btnParse').addEventListener('click', async () => {
+      const file = el('fileInput').files[0];
+      if (!file) return alert("Seleccione un archivo");
+      const parseFn = async () => {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(ws);
+      };
+      const data = await parseFn();
+      renderTable(data);
+      await runBenchmark("Excel", parseFn);
+    });
+
+    function renderTable(json) {
+      const table = el('dataTable');
+      if (!json.length) return table.innerHTML = "<tr><td>Vacío</td></tr>";
+      const cols = Object.keys(json[0]);
+      const head = "<tr>" + cols.map(c => `<th>${c}</th>`).join('') + "</tr>";
+      const rows = json.slice(0, 5).map(r => "<tr>" + cols.map(c => `<td>${r[c]}</td>`).join('') + "</tr>").join('');
+      table.innerHTML = "<thead>" + head + "</thead><tbody>" + rows + "</tbody>";
+    }
   </script>
 </body>
 </html>

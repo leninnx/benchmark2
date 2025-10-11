@@ -130,9 +130,12 @@
 <div class="card mt-4 p-3">
   <h5>Base de Datos SQL (Arquitectura 3)</h5>
   <button id="btnInitDB" class="btn btn-secondary mb-2 w-100">Inicializar Base de Datos</button>
+  <button id="btnInsertAPI" class="btn btn-success mb-2 w-100">Insertar Pokémon desde PokéAPI</button>
+  <button id="btnInsertExcel" class="btn btn-warning mb-2 w-100">Insertar Pokémon desde Excel</button>
   <button id="btnQueryDB" class="btn btn-info mb-2 w-100">Consultar Pokémon con peso > 7</button>
   <div id="sqlResult" class="mt-2"></div>
 </div>
+
 
 
     <!-- BENCHMARK -->
@@ -348,8 +351,10 @@ el('modeStress').addEventListener('click', () => {
 });
 
 // === SQL (Arquitectura 3) ===
-let db = null;
 const el = id => document.getElementById(id);
+
+// === SQL ===
+let db = null;
 
 // Inicializar DB vacía
 el('btnInitDB').addEventListener('click', async () => {
@@ -357,7 +362,6 @@ el('btnInitDB').addEventListener('click', async () => {
   const SQL = await initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
   db = new SQL.Database();
 
-  // Crear tabla
   db.run(`CREATE TABLE pokemon (
     id INTEGER PRIMARY KEY,
     nombre TEXT,
@@ -369,8 +373,11 @@ el('btnInitDB').addEventListener('click', async () => {
   el('sqlResult').innerHTML = "✅ Base de datos creada (vacía).<br>Ahora puedes insertar datos desde PokéAPI o Excel.";
 });
 
-// Insertar Pokémon desde PokéAPI
-async function insertPokemonFromAPI(count) {
+// Insertar desde PokéAPI
+el('btnInsertAPI').addEventListener('click', async () => {
+  const count = parseInt(prompt("¿Cuántos Pokémon insertar desde PokéAPI?"));
+  if (!count || count < 1) return;
+
   if (!db) return alert("Primero inicializa la base de datos.");
   const res = await axios.get(`https://pokeapi.co/api/v2/pokemon?limit=${count}`);
   const pokemons = res.data.results;
@@ -380,52 +387,53 @@ async function insertPokemonFromAPI(count) {
     const details = await axios.get(p.url);
     const { height, weight, types } = details.data;
     const tipo = types.map(t => t.type.name).join(', ');
-
     const stmt = db.prepare("INSERT OR REPLACE INTO pokemon (id, nombre, tipo, peso, altura) VALUES (?, ?, ?, ?, ?)");
     stmt.run([id, p.name, tipo, weight, height]);
     stmt.free();
   }
 
   el('sqlResult').innerHTML += `<br>✅ Insertados ${count} Pokémon desde PokéAPI.`;
-}
+});
 
-// Insertar Pokémon desde Excel
-function insertPokemonFromExcel(jsonData) {
+// Insertar desde Excel (usa tu función parse del archivo Excel)
+el('btnInsertExcel').addEventListener('click', () => {
+  const tableData = window.lastExcelData; // Asumiendo que tu btnParse guarda data en lastExcelData
   if (!db) return alert("Primero inicializa la base de datos.");
-  jsonData.forEach((row, i) => {
+  if (!tableData || tableData.length === 0) return alert("Primero carga un archivo Excel.");
+
+  tableData.forEach((row, i) => {
     const stmt = db.prepare("INSERT OR REPLACE INTO pokemon (id, nombre, tipo, peso, altura) VALUES (?, ?, ?, ?, ?)");
     stmt.run([i+1, row.Name, row.Type, row.Weight, row.Height]);
     stmt.free();
   });
 
-  el('sqlResult').innerHTML += `<br>✅ Insertados ${jsonData.length} registros desde Excel.`;
-}
+  el('sqlResult').innerHTML += `<br>✅ Insertados ${tableData.length} registros desde Excel.`;
+});
 
 // Consultar la DB
 el('btnQueryDB').addEventListener('click', async () => {
   if (!db) return alert("Primero inicializa la base de datos.");
 
-  const fetchFn = async () => {
-    const result = db.exec("SELECT nombre, tipo, peso, altura FROM pokemon WHERE peso > 7;");
-    return result;
-  };
-
+  const fetchFn = async () => db.exec("SELECT nombre, tipo, peso, altura FROM pokemon WHERE peso > 7;");
   const data = await fetchFn();
-  if (data.length === 0) {
+
+  if (!data || data.length === 0) {
     el('sqlResult').innerHTML = "Sin resultados.";
-  } else {
-    const cols = data[0].columns;
-    const rows = data[0].values;
-    const table = "<table class='table table-sm table-striped'>" +
-      "<thead><tr>" + cols.map(c => `<th>${c}</th>`).join('') + "</tr></thead>" +
-      "<tbody>" + rows.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join('') + "</tr>").join('') + "</tbody></table>";
-    el('sqlResult').innerHTML = table;
+    return;
   }
 
+  const cols = data[0].columns;
+  const rows = data[0].values;
+  const table = "<table class='table table-sm table-striped'>" +
+    "<thead><tr>" + cols.map(c => `<th>${c}</th>`).join('') + "</tr></thead>" +
+    "<tbody>" + rows.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join('') + "</tr>").join('') + "</tbody></table>";
+
+  el('sqlResult').innerHTML = table;
+
   // Benchmark
-  await runBenchmark("SQL Query", fetchFn);
+  if (typeof runBenchmark === "function") await runBenchmark("SQL Query", fetchFn);
 });
-  
+
   </script>
     </div>
   </div>

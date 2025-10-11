@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéAPI + Benchmark</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <style>
+    body { background: #f5f7fb; }
+    .card { border-radius: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    #benchOutput { white-space: pre-line; font-family: monospace; background: #111; color: #0f0; padding: 10px; border-radius: 10px; min-height: 120px; }
+    #benchChart { height: 250px; }
+  </style>
+</head>
+<body class="p-4">
+
+  <div class="container">
+    <h2 class="mb-4 text-center">🔴 PokéAPI + Benchmark</h2>
+
+    <div class="row g-4">
+      <!-- API -->
+      <div class="col-md-6">
+        <div class="card p-3">
+          <h5>Consultar Pokémon (PokéAPI)</h5>
+          <input id="pokemonInput" class="form-control mb-2" placeholder="Ejemplo: pikachu o id 25" />
+          <button id="btnGetPokemon" class="btn btn-primary w-100">Consultar Pokémon</button>
+          <div id="pokemonResult" class="mt-3"></div>
+        </div>
+      </div>
+
+      <!-- BENCHMARK CONFIG -->
+      <div class="col-md-6">
+        <div class="card p-3">
+          <h5>⚙️ Configuración de Benchmark</h5>
+          <label class="form-label">Simulaciones simultáneas:</label>
+          <input id="benchSimulations" type="number" class="form-control mb-2" value="5" min="1" max="50">
+          <label class="form-label">Retardo entre llamadas (ms):</label>
+          <input id="benchDelay" type="number" class="form-control mb-2" value="100" min="0" step="50">
+          <button id="btnRunBench" class="btn btn-success w-100 mt-2">Ejecutar Benchmark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTADOS -->
+    <div class="card mt-5 p-4">
+      <h4>📊 Resultados de Benchmark</h4>
+      <div id="benchOutput" class="mt-3"></div>
+      <canvas id="benchChart" class="mt-3"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    const fmt = ms => (ms < 1000) ? ms.toFixed(2) + " ms" : (ms / 1000).toFixed(2) + " s";
+    const memUsage = () => {
+      if (performance.memory) {
+        const usedMB = performance.memory.usedJSHeapSize / 1048576;
+        const totalMB = performance.memory.jsHeapSizeLimit / 1048576;
+        return `${usedMB.toFixed(1)} MB / ${totalMB.toFixed(1)} MB`;
+      }
+      return "No soportado";
+    };
+
+    // === GRÁFICO ===
+    const benchChart = new Chart(el('benchChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Tiempo promedio (ms)',
+          data: [],
+          borderColor: 'red',
+          borderWidth: 2,
+          fill: false,
+          tension: 0.1
+        }]
+      },
+      options: { scales: { y: { beginAtZero: true } } }
+    });
+
+    // === FUNCIÓN PRINCIPAL ===
+    async function fetchPokemon(pokemon) {
+      const url = `https://pokeapi.co/api/v2/pokemon/${pokemon}`;
+      const res = await axios.get(url);
+      return res.data;
+    }
+
+    // === BOTÓN PARA CONSULTAR ===
+    el('btnGetPokemon').addEventListener('click', async () => {
+      const pokemon = el('pokemonInput').value.trim().toLowerCase();
+      if (!pokemon) return alert("Ingrese un nombre o ID de Pokémon");
+      el('pokemonResult').innerHTML = "Buscando...";
+
+      try {
+        const data = await fetchPokemon(pokemon);
+        el('pokemonResult').innerHTML = `
+          <div class="text-center">
+            <img src="${data.sprites.front_default}" alt="${data.name}" />
+            <h5 class="mt-2 text-capitalize">${data.name}</h5>
+            <p><b>Altura:</b> ${data.height} | <b>Peso:</b> ${data.weight}</p>
+            <p><b>Tipos:</b> ${data.types.map(t => t.type.name).join(', ')}</p>
+          </div>
+        `;
+      } catch (e) {
+        el('pokemonResult').innerHTML = `<div class="text-danger">Pokémon no encontrado</div>`;
+      }
+    });
+
+    // === FUNCIÓN DE BENCHMARK ===
+    async function runBenchmark(tag, fn) {
+      const concurrent = parseInt(el('benchSimulations').value);
+      const delay = parseInt(el('benchDelay').value);
+      const results = [];
+      const startAll = performance.now();
+      const promises = [];
+
+      for (let i = 0; i < concurrent; i++) {
+        const p = (async () => {
+          const t0 = performance.now();
+          await fn();
+          const t1 = performance.now();
+          results.push(t1 - t0);
+        })();
+
+        promises.push(p);
+        await new Promise(r => setTimeout(r, delay));
+      }
+
+      await Promise.all(promises);
+      const endAll = performance.now();
+      const avg = results.reduce((a, b) => a + b, 0) / results.length;
+      const output = [
+        `--- BENCHMARK ${tag} ---`,
+        `Simulaciones: ${concurrent}`,
+        `Retardo: ${delay} ms`,
+        `Promedio: ${fmt(avg)}`,
+        `Total: ${fmt(endAll - startAll)}`,
+        `Memoria: ${memUsage()}`
+      ].join("\n");
+
+      console.log(output);
+      el('benchOutput').textContent = output;
+      benchChart.data.labels.push(tag);
+      benchChart.data.datasets[0].data.push(avg.toFixed(2));
+      benchChart.update();
+    }
+
+    // === BOTÓN BENCHMARK ===
+    el('btnRunBench').addEventListener('click', async () => {
+      const pokemon = el('pokemonInput').value.trim().toLowerCase() || 'pikachu';
+      const fetchFn = async () => await fetchPokemon(pokemon);
+      await runBenchmark("PokéAPI", fetchFn);
+    });
+  </script>
+</body>
+</html>

@@ -1,9 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Pokémon + Excel + Benchmark</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <!-- XLSX -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
 <style>
   body {
     background: red; /* fondo general */
     margin: 0;
     font-family: Arial, sans-serif;
   }
+    .card { border-radius: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    #benchOutput { white-space: pre-line; font-family: monospace; background: #111; color: #0f0; padding: 10px; border-radius: 10px; min-height: 120px; }
+    #benchChart { height: 250px; }
 
   /* Contenedor principal */
   .main-container {
@@ -20,19 +39,7 @@
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
   }
 
-  #benchOutput {
-    white-space: pre-line;
-    font-family: monospace;
-    background: #111;
-    color: #0f0;
-    padding: 10px;
-    border-radius: 10px;
-    min-height: 120px;
-  }
 
-  #benchChart {
-    height: 250px;
-  }
 
   /* Footer */
   footer {

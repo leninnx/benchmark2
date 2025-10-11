@@ -149,60 +149,38 @@
       benchChart.update();
     }
 
-// === BUSCAR POKEMON (mejorado con imagen, altura y peso) ===
+// === BUSCAR POKEMON (OPTIMIZADO, 1 SOLA LLAMADA) ===
 el('btnSearchPoke').addEventListener('click', async () => {
   const count = parseInt(el('pokeCount').value);
   if (!count || count < 1) return alert("Ingrese una cantidad válida");
 
   el('pokeResults').innerHTML = "Cargando Pokémon...";
 
+  // 1 sola llamada a la API
   const fetchFn = async () => {
     const res = await axios.get(`https://pokeapi.co/api/v2/pokemon?limit=${count}`);
-    const basicData = res.data.results;
-
-    // Obtener detalles de cada Pokémon (en paralelo)
-    const detailed = await Promise.all(
-      basicData.map(async p => {
-        const info = await axios.get(p.url);
-        const d = info.data;
-        return {
-          name: d.name,
-          height: d.height,
-          weight: d.weight,
-          img: d.sprites.front_default
-        };
-      })
-    );
-
-    return detailed;
+    return res.data.results;
   };
 
   const data = await fetchFn();
 
-  // Mostrar tarjetas con info
-  el('pokeResults').innerHTML = data.map(p => `
-    <div class="border rounded p-2 mb-2 d-flex align-items-center gap-2">
-      <img src="${p.img}" alt="${p.name}" height="60">
-      <div>
-        <b>${p.name.toUpperCase()}</b><br>
-        <small>Altura: ${p.height} | Peso: ${p.weight}</small><br>
-        <button class="btn btn-sm btn-outline-primary mt-1 use-poke" data-name="${p.name}">
-          Ver detalles
-        </button>
-      </div>
-    </div>
-  `).join('');
+  // Mostrar nombre + imagen + ID
+  el('pokeResults').innerHTML = data.map(p => {
+    const id = p.url.split("/").slice(-2, -1)[0];
+    const image = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+    return `
+      <div class="border rounded p-2 mb-2 d-flex align-items-center" style="gap:10px;">
+        <img src="${image}" width="50" height="50" alt="${p.name}">
+        <div>
+          <div><b>${p.name}</b></div>
+          <div class="text-muted small">ID: ${id}</div>
+        </div>
+      </div>`;
+  }).join('');
 
-  // Vincular botones “Ver detalles”
-  document.querySelectorAll('.use-poke').forEach(btn => {
-    btn.onclick = e => {
-      el('pokeName').value = e.target.dataset.name;
-    };
-  });
-
+  // Benchmark
   await runBenchmark(`Pokémon (${count})`, fetchFn);
 });
-
 
     // === DETALLES POKEMON ===
     el('btnGetDetails').addEventListener('click', async () => {

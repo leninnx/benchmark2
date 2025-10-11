@@ -149,14 +149,14 @@
       benchChart.update();
     }
 
-// === BUSCAR POKEMON (OPTIMIZADO, 1 SOLA LLAMADA) ===
+// === BUSCAR POKEMON (OPTIMIZADO, 1 SOLA LLAMADA + botón "Ver detalles") ===
 el('btnSearchPoke').addEventListener('click', async () => {
   const count = parseInt(el('pokeCount').value);
   if (!count || count < 1) return alert("Ingrese una cantidad válida");
 
   el('pokeResults').innerHTML = "Cargando Pokémon...";
 
-  // 1 sola llamada a la API
+  // 1 sola llamada a la API para la lista
   const fetchFn = async () => {
     const res = await axios.get(`https://pokeapi.co/api/v2/pokemon?limit=${count}`);
     return res.data.results;
@@ -164,21 +164,33 @@ el('btnSearchPoke').addEventListener('click', async () => {
 
   const data = await fetchFn();
 
-  // Mostrar nombre + imagen + ID
+  // Mostrar nombre + imagen + ID + botón "Ver detalles"
   el('pokeResults').innerHTML = data.map(p => {
     const id = p.url.split("/").slice(-2, -1)[0];
     const image = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
     return `
       <div class="border rounded p-2 mb-2 d-flex align-items-center" style="gap:10px;">
         <img src="${image}" width="50" height="50" alt="${p.name}">
-        <div>
-          <div><b>${p.name}</b></div>
+        <div style="flex:1;">
+          <div><b>${p.name.toUpperCase()}</b></div>
           <div class="text-muted small">ID: ${id}</div>
+        </div>
+        <div>
+          <button class="btn btn-sm btn-outline-primary use-poke" data-name="${p.name}">Ver detalles</button>
         </div>
       </div>`;
   }).join('');
 
-  // Benchmark
+  // Vincular botones “Ver detalles” (llenan el input de consulta)
+  document.querySelectorAll('.use-poke').forEach(btn => {
+    btn.onclick = e => {
+      el('pokeName').value = e.currentTarget.dataset.name;
+      // opcional: desplazar foco al botón de consultar para mejor UX
+      el('btnGetDetails').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  });
+
+  // Benchmark (mide la única llamada listada)
   await runBenchmark(`Pokémon (${count})`, fetchFn);
 });
 

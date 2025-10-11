@@ -127,13 +127,11 @@
     </div>
 
 <!-- SQL -->
-<div class="col-md-4 mt-4">
-  <div class="card p-3">
-    <h5>Consultas SQL (Base de Datos)</h5>
-    <button id="btnInitDB" class="btn btn-secondary w-100 mb-2">Inicializar Base</button>
-    <button id="btnQueryDB" class="btn btn-primary w-100">Ejecutar Consulta</button>
-    <div id="sqlResult" class="mt-3 small text-break"></div>
-  </div>
+<div class="card mt-4 p-3">
+  <h5>Base de Datos SQL (Arquitectura 3)</h5>
+  <button id="btnInitDB" class="btn btn-secondary mb-2 w-100">Inicializar Base de Datos</button>
+  <button id="btnQueryDB" class="btn btn-info mb-2 w-100">Consultar Pokémon con peso > 7</button>
+  <div id="sqlResult" class="mt-2"></div>
 </div>
 
 
@@ -351,33 +349,64 @@ el('modeStress').addEventListener('click', () => {
 
 // === SQL (Arquitectura 3) ===
 let db = null;
+const el = id => document.getElementById(id);
 
+// Inicializar DB vacía
 el('btnInitDB').addEventListener('click', async () => {
   el('sqlResult').innerHTML = "Creando base de datos...";
   const SQL = await initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
   db = new SQL.Database();
 
-  // Creamos una tabla de ejemplo con Pokémon ficticios
-  db.run(`CREATE TABLE pokemon (id INTEGER, nombre TEXT, tipo TEXT, peso REAL);`);
-  const sample = [
-    [1, 'Pikachu', 'eléctrico', 6.0],
-    [2, 'Bulbasaur', 'planta', 6.9],
-    [3, 'Charmander', 'fuego', 8.5],
-    [4, 'Squirtle', 'agua', 9.0],
-    [5, 'Snorlax', 'normal', 460.0]
-  ];
-  const stmt = db.prepare("INSERT INTO pokemon VALUES (?, ?, ?, ?)");
-  sample.forEach(r => stmt.run(r));
-  stmt.free();
+  // Crear tabla
+  db.run(`CREATE TABLE pokemon (
+    id INTEGER PRIMARY KEY,
+    nombre TEXT,
+    tipo TEXT,
+    peso REAL,
+    altura REAL
+  );`);
 
-  el('sqlResult').innerHTML = "✅ Base de datos creada con 5 registros.";
+  el('sqlResult').innerHTML = "✅ Base de datos creada (vacía).<br>Ahora puedes insertar datos desde PokéAPI o Excel.";
 });
 
+// Insertar Pokémon desde PokéAPI
+async function insertPokemonFromAPI(count) {
+  if (!db) return alert("Primero inicializa la base de datos.");
+  const res = await axios.get(`https://pokeapi.co/api/v2/pokemon?limit=${count}`);
+  const pokemons = res.data.results;
+
+  for (const p of pokemons) {
+    const id = p.url.split("/").slice(-2, -1)[0];
+    const details = await axios.get(p.url);
+    const { height, weight, types } = details.data;
+    const tipo = types.map(t => t.type.name).join(', ');
+
+    const stmt = db.prepare("INSERT OR REPLACE INTO pokemon (id, nombre, tipo, peso, altura) VALUES (?, ?, ?, ?, ?)");
+    stmt.run([id, p.name, tipo, weight, height]);
+    stmt.free();
+  }
+
+  el('sqlResult').innerHTML += `<br>✅ Insertados ${count} Pokémon desde PokéAPI.`;
+}
+
+// Insertar Pokémon desde Excel
+function insertPokemonFromExcel(jsonData) {
+  if (!db) return alert("Primero inicializa la base de datos.");
+  jsonData.forEach((row, i) => {
+    const stmt = db.prepare("INSERT OR REPLACE INTO pokemon (id, nombre, tipo, peso, altura) VALUES (?, ?, ?, ?, ?)");
+    stmt.run([i+1, row.Name, row.Type, row.Weight, row.Height]);
+    stmt.free();
+  });
+
+  el('sqlResult').innerHTML += `<br>✅ Insertados ${jsonData.length} registros desde Excel.`;
+}
+
+// Consultar la DB
 el('btnQueryDB').addEventListener('click', async () => {
   if (!db) return alert("Primero inicializa la base de datos.");
-  
+
   const fetchFn = async () => {
-    const result = db.exec("SELECT nombre, tipo, peso FROM pokemon WHERE peso > 7;");
+    const result = db.exec("SELECT nombre, tipo, peso, altura FROM pokemon WHERE peso > 7;");
     return result;
   };
 
@@ -393,6 +422,7 @@ el('btnQueryDB').addEventListener('click', async () => {
     el('sqlResult').innerHTML = table;
   }
 
+  // Benchmark
   await runBenchmark("SQL Query", fetchFn);
 });
   

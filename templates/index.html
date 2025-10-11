@@ -136,6 +136,32 @@
   </div>
 </div>
 
+<!-- TARJETA 5: SQL -->
+<div class="col-md-12">
+  <div class="card p-3">
+    <h5>Consultas SQL</h5>
+    <div class="mb-2">
+      <button id="initDB" class="btn btn-primary btn-sm">Inicializar Base</button>
+      <button id="runQuery" class="btn btn-success btn-sm">Ejecutar Consulta</button>
+    </div>
+    <div class="row">
+      <!-- Datos de Base -->
+      <div class="col-md-6">
+        <h6>Datos de la Base</h6>
+        <div id="dbData" class="border rounded p-2" style="min-height:100px;">
+          <!-- Aquí aparecerán los 5 registros -->
+        </div>
+      </div>
+      <!-- Resultados de Consulta -->
+      <div class="col-md-6">
+        <h6>Resultados de Consulta</h6>
+        <div id="queryResults" class="border rounded p-2" style="min-height:100px;">
+          <!-- Aquí aparecerán los resultados filtrados -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
     <!-- BENCHMARK -->
 <div class="card mt-5 p-4">
@@ -353,11 +379,10 @@ el('modeStress').addEventListener('click', () => {
 let db = null;
 
 el('btnInitDB').addEventListener('click', async () => {
-  el('sqlResult').innerHTML = "Creando base de datos...";
+  el('dbData').innerHTML = "Creando base de datos...";
   const SQL = await initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
   db = new SQL.Database();
 
-  // Creamos una tabla de ejemplo con Pokémon ficticios
   db.run(`CREATE TABLE pokemon (id INTEGER, nombre TEXT, tipo TEXT, peso REAL);`);
   const sample = [
     [1, 'Pikachu', 'eléctrico', 6.0],
@@ -370,7 +395,11 @@ el('btnInitDB').addEventListener('click', async () => {
   sample.forEach(r => stmt.run(r));
   stmt.free();
 
-  el('sqlResult').innerHTML = "✅ Base de datos creada con 5 registros.";
+  // Mostrar los datos completos en la columna izquierda
+  el('dbData').innerHTML = sample.map(r => `ID: ${r[0]} | ${r[1]} | Tipo: ${r[2]} | Peso: ${r[3]}`).join('<br>');
+
+  // Limpiar resultados previos
+  el('queryResults').innerHTML = "Esperando consulta...";
 });
 
 el('btnQueryDB').addEventListener('click', async () => {
@@ -383,18 +412,20 @@ el('btnQueryDB').addEventListener('click', async () => {
 
   const data = await fetchFn();
   if (data.length === 0) {
-    el('sqlResult').innerHTML = "Sin resultados.";
+    el('queryResults').innerHTML = "Sin resultados.";
   } else {
     const cols = data[0].columns;
     const rows = data[0].values;
     const table = "<table class='table table-sm table-striped'>" +
       "<thead><tr>" + cols.map(c => `<th>${c}</th>`).join('') + "</tr></thead>" +
       "<tbody>" + rows.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join('') + "</tr>").join('') + "</tbody></table>";
-    el('sqlResult').innerHTML = table;
+    
+    el('queryResults').innerHTML = table;
   }
 
   await runBenchmark("SQL Query", fetchFn);
 });
+
   
   </script>
     </div>

@@ -61,23 +61,36 @@
     </div>
 
     <!-- BENCHMARK -->
-    <div class="card mt-5 p-4">
-      <h4>⚙️ Benchmark de Rendimiento</h4>
-      <div class="row g-3 align-items-center">
-        <div class="col-sm-4">
-          <label class="form-label">Simulaciones simultáneas:</label>
-          <input id="benchSimulations" type="number" class="form-control" value="5" min="1" max="50">
-        </div>
-        <div class="col-sm-4">
-          <label class="form-label">Retardo entre llamadas (ms):</label>
-          <input id="benchDelay" type="number" class="form-control" value="100" min="0" step="50">
-        </div>
+<div class="card mt-5 p-4">
+  <h4>⚙️ Benchmark de Rendimiento</h4>
+  
+  <div class="row g-3 align-items-center mt-2">
+    <!-- MODO -->
+    <div class="col-sm-4">
+      <label class="form-label"><b>Modo:</b></label>
+      <div class="btn-group w-100" role="group">
+        <button id="modeReal" class="btn btn-outline-primary active">Realista</button>
+        <button id="modeStress" class="btn btn-outline-danger">Estrés</button>
       </div>
+    </div>
 
-      <div class="mt-3" id="benchOutput"></div>
-      <canvas id="benchChart" class="mt-3"></canvas>
+    <!-- SIMULACIONES -->
+    <div class="col-sm-4">
+      <label class="form-label">Simulaciones simultáneas:</label>
+      <input id="benchSimulations" type="number" class="form-control" value="5" min="1" max="50">
+    </div>
+
+    <!-- RETARDO -->
+    <div class="col-sm-4">
+      <label class="form-label">Retardo entre llamadas (ms):</label>
+      <input id="benchDelay" type="number" class="form-control" value="100" min="0" step="50">
     </div>
   </div>
+
+  <div class="mt-3" id="benchOutput"></div>
+  <canvas id="benchChart" class="mt-3"></canvas>
+</div>
+
 
   <script>
     const el = id => document.getElementById(id);
@@ -244,6 +257,22 @@ el('btnSearchPoke').addEventListener('click', async () => {
       const rows = json.slice(0, 5).map(r => "<tr>" + cols.map(c => `<td>${r[c]}</td>`).join('') + "</tr>").join('');
       table.innerHTML = "<thead>" + head + "</thead><tbody>" + rows + "</tbody>";
     }
+// === MODO BENCHMARK ===
+el('modeReal').addEventListener('click', () => {
+  el('benchSimulations').value = 5;
+  el('benchDelay').value = 100;
+  el('modeReal').classList.add('active');
+  el('modeStress').classList.remove('active');
+});
+
+el('modeStress').addEventListener('click', () => {
+  el('benchSimulations').value = 20;
+  el('benchDelay').value = 0;
+  el('modeStress').classList.add('active');
+  el('modeReal').classList.remove('active');
+});
+
+  
   </script>
 </body>
 </html>
